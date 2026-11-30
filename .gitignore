@@ -1,0 +1,17 @@
+# Secretos: copia config.example.php a config.php y llénalo en el servidor
+config.php
+.env
+.env.*
+
+# Fotos generadas por los asistentes
+downloads/*
+!downloads/.htaccess
+
+# Tipografía Everett (licencia comercial, no se publica)
+assets/fonts/
+
+# Plantilla anterior en Node (no se usa)
+_legacy_node/
+
+cache/
+*.log

@@ -1,0 +1,116 @@
+/* ==========================================================
+   Kyndryl — sistema visual compartido para activaciones
+   Colores y tipografía según guía de marca (Everett)
+   ========================================================== */
+@font-face{font-family:'Everett';font-weight:300;font-display:swap;src:url(fonts/Everett-Light.otf) format('opentype')}
+@font-face{font-family:'Everett';font-weight:400;font-display:swap;src:url(fonts/Everett-Regular.otf) format('opentype')}
+@font-face{font-family:'Everett';font-weight:500;font-display:swap;src:url(fonts/Everett-Medium.otf) format('opentype')}
+
+:root{
+  /* Primario / secundario */
+  --rojo:#FF462D;          /* Rojo cálido · Warm Red C */
+  --spruce:#29707A;        /* Spruce · 2223 C */
+  /* Terciarios */
+  --blanco:#FFFFFF;
+  --nube:#F2F1EE;          /* Cloud · 9103 C */
+  --skye:#E4F4F1;          /* Skye · 7457 C */
+  --verde:#4CDD84;         /* Verde primaveral · 2412 C */
+  --bosque:#042315;        /* Bosque profundo · 627 C */
+  --tierra:#9E9287;        /* Tierra · 402 C */
+  --piedra:#3D3C3C;        /* Piedra oscura · 4287 C */
+  /* Solo digital */
+  --tierra-osc:#565049;
+  --verde-osc:#187E3F;
+
+  /* Tema claro: fondo blanco + naranja (End of Year 2026) */
+  --naranja:#FF7A2F;
+  --acento:var(--rojo);
+  --acento-suave:#FFEDE6;
+  --tinta:#1F1E1E;
+  --bg:#FFFFFF;
+  --surface:#FFFFFF;
+  --surface-2:#F5F3F0;
+  --line:rgba(61,60,60,.14);
+  --text:var(--tinta);
+  --muted:#6E6760;
+  --sombra:0 10px 30px rgba(61,60,60,.08);
+  --radius:18px;
+  --font:'Everett','Helvetica Neue',Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:var(--font);font-weight:400;background:var(--bg);color:var(--text);-webkit-font-smoothing:antialiased;line-height:1.45}
+img{max-width:100%;display:block}
+a{color:var(--acento)}
+
+/* Tipografía: estilo funcional */
+.display{font-weight:300;font-size:clamp(2.4rem,6vw,4.6rem);line-height:1.02;letter-spacing:-.02em}
+h1{font-weight:300;font-size:clamp(2rem,5vw,3.4rem);line-height:1.05;letter-spacing:-.02em}
+h2{font-weight:400;font-size:clamp(1.4rem,3vw,2rem);line-height:1.15;letter-spacing:-.01em}
+h3{font-weight:500;font-size:1.1rem}
+.eyebrow{font-weight:500;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.accent{color:var(--acento)}
+.accent-red{color:var(--rojo)}
+.muted{color:var(--muted)}
+
+/* Layout */
+.wrap{width:100%;max-width:1100px;margin:0 auto;padding:0 16px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;gap:12px}
+.topbar .logo{height:30px;width:auto}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:24px;box-shadow:var(--sombra)}
+.stack>*+*{margin-top:14px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.center{text-align:center;justify-content:center}
+
+/* Botones */
+.btn{appearance:none;border:0;border-radius:999px;padding:14px 30px;font:500 1.02rem var(--font);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--rojo);color:var(--blanco);transition:transform .15s,background .15s,opacity .15s;text-decoration:none}
+.btn:hover:not(:disabled){transform:translateY(-1px);background:#ff5d47}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.verde{background:var(--naranja);color:#fff}
+.btn.verde:hover:not(:disabled){background:#ff8d4d}
+.btn.ghost{background:transparent;color:var(--text);box-shadow:inset 0 0 0 1.5px rgba(61,60,60,.35)}
+.btn.ghost:hover:not(:disabled){background:var(--acento-suave);box-shadow:inset 0 0 0 1.5px var(--acento);color:var(--acento)}
+.btn.sm{padding:8px 16px;font-size:.88rem}
+.btn.block{width:100%}
+
+/* Formularios */
+label.field{display:block;text-align:left}
+label.field span{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+input[type=text],input[type=email],input[type=tel],input[type=number],input[type=password],input[type=search],select,textarea{-webkit-appearance:none;appearance:none;width:100%;padding:14px 16px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--text);font:400 1rem var(--font);outline:none}
+input[type=search]::-webkit-search-decoration,input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none}
+input::placeholder,textarea::placeholder{color:#a39b93}
+input:focus,select:focus,textarea:focus{border-color:var(--acento);box-shadow:0 0 0 3px rgba(255,70,45,.16)}
+.check{display:flex;gap:10px;align-items:flex-start;text-align:left;font-size:.92rem;color:var(--muted)}
+.check input{width:20px;height:20px;accent-color:var(--rojo);flex:none;margin-top:2px}
+
+/* Tablas */
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{font-weight:500;color:var(--muted);font-size:.8rem;text-transform:uppercase;letter-spacing:.06em}
+
+/* Etiquetas de estado */
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:500;background:var(--surface-2);color:var(--text)}
+.pill.rojo{background:var(--rojo);color:#fff}
+.pill.verde{background:var(--acento-suave);color:var(--acento)}
+.pill.tierra{background:var(--tierra);color:#fff}
+
+/* Toast */
+#toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,calc(100% + 40px));visibility:hidden;background:var(--tinta);color:#fff;padding:12px 22px;border-radius:12px;font-weight:500;transition:transform .25s;z-index:999;max-width:calc(100% - 32px);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+#toast.err{background:var(--rojo);color:#fff}
+
+/* Patrón de fondo sutil (trellis) */
+.pattern{background-color:#fff;background-image:radial-gradient(1100px 420px at 100% -10%,rgba(255,122,47,.10),transparent 60%),radial-gradient(800px 380px at -10% 110%,rgba(255,70,45,.07),transparent 60%);background-attachment:fixed}
+
+/* Banner del evento */
+.banner{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius);box-shadow:0 14px 40px rgba(255,70,45,.18)}
+
+@media (max-width:640px){.topbar{padding:14px 16px}.card{padding:18px}}
+
+/* Fondo animado de trama (trellis) */
+.pattern::before{content:'';position:fixed;inset:0;background:url(trellis.webp) center/cover no-repeat;opacity:.2;pointer-events:none;z-index:-1}
+
+/* Pantalla de carga con el logo animado */
+#kload{position:fixed;inset:0;z-index:9999;background:#fff;display:grid;place-items:center;transition:opacity .6s ease,visibility .6s}
+#kload img{width:min(72vw,560px);height:auto}
+#kload.out{opacity:0;visibility:hidden}
