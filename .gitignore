@@ -1,17 +1,24 @@
-# Secretos: copia config.example.php a config.php y llénalo en el servidor
-config.php
+# Dependencias
+node_modules/
+npm-debug.log*
+
+# Secretos
 .env
-.env.*
 
-# Fotos generadas por los asistentes
+# Cartas generadas
 downloads/*
-!downloads/.htaccess
+!downloads/.gitkeep
 
-# Tipografía Everett (licencia comercial, no se publica)
-assets/fonts/
-
-# Plantilla anterior en Node (no se usa)
+# Versión anterior
 _legacy_node/
+config.php
 
-cache/
-*.log
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Tipografía Everett (licencia comercial; no se publica)
+public/assets/fonts/
+
+# Por si se copia aquí la versión PHP
+config.local.php

@@ -100,15 +100,13 @@ th{font-weight:500;color:var(--muted);font-size:.8rem;text-transform:uppercase;l
 #toast.err{background:var(--rojo);color:#fff}
 
 /* Patrón de fondo sutil (trellis) */
-.pattern{background-color:#fff;background-image:radial-gradient(1100px 420px at 100% -10%,rgba(255,122,47,.10),transparent 60%),radial-gradient(800px 380px at -10% 110%,rgba(255,70,45,.07),transparent 60%);background-attachment:fixed}
+.pattern{background:#fff}
 
 /* Banner del evento */
 .banner{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:var(--radius);box-shadow:0 14px 40px rgba(255,70,45,.18)}
 
 @media (max-width:640px){.topbar{padding:14px 16px}.card{padding:18px}}
 
-/* Fondo animado de trama (trellis) */
-.pattern::before{content:'';position:fixed;inset:0;background:url(trellis.webp) center/cover no-repeat;opacity:.2;pointer-events:none;z-index:-1}
 
 /* Pantalla de carga con el logo animado */
 #kload{position:fixed;inset:0;z-index:9999;background:#fff;display:grid;place-items:center;transition:opacity .6s ease,visibility .6s}

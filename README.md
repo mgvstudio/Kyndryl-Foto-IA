@@ -2,18 +2,30 @@
 
 Kiosco donde la persona elige una carta de lotería, se toma una foto y Gemini la convierte en carta con el logo de Kyndryl. Al final escanea un QR para descargarla.
 
-## Requisitos
-- PHP 8 con extensiones `curl`, `gd` (con FreeType) y `pdo_mysql`
-- MySQL / MariaDB (opcional, solo para estadísticas)
-- API key de Google AI Studio con acceso a `gemini-2.5-flash-image`
+Hecho en **Node.js + Express** (igual que Monday-Foto). La carta se arma con `sharp` usando la tipografía Everett.
 
-## Instalación
-1. Copia `config.example.php` a `config.php` y llena la API key, la base de datos y la contraseña de admin.
-2. Copia los archivos de la tipografía Everett (`Everett-Light.otf`, `Everett-Regular.otf`, `Everett-Medium.otf`) en `assets/fonts/`. No se incluyen en el repositorio por su licencia.
-3. Da permisos de escritura a `downloads/`.
-4. Las tablas se crean solas al primer uso (o importa `database.sql`).
+## Correr en tu computadora
+```
+npm install
+npm start
+```
+Abre http://localhost:3100 (o el puerto de tu `.env`).
+
+La tipografía Everett no está en el repositorio (licencia comercial). Copia `Everett-Light.otf`, `Everett-Regular.otf` y `Everett-Medium.otf` en `public/assets/fonts/`; sin ella la carta usa una fuente libre.
+
+Copia `.env.example` como `.env` y llena:
+- `GOOGLE_API_KEY` — API key de Google AI Studio (modelo `gemini-2.5-flash-image`)
+- `ADMIN_PASSWORD` — contraseña de la galería
+
+## Publicar en Render
+New → Web Service → este repositorio, runtime **Node**:
+- Build Command: `npm install`
+- Start Command: `npm start`
+- Environment: `GOOGLE_API_KEY` y `ADMIN_PASSWORD`
+
+En el plan gratuito el disco se borra al reiniciar: las cartas (y sus QR) duran mientras el servicio no se reinicie.
 
 ## Páginas
-- `index.php` — kiosco
-- `galeria.php` — galería de cartas generadas (requiere contraseña)
-- `d.php` — página de descarga a la que lleva el QR
+- `/` — kiosco
+- `/d?f=archivo` — descarga (a donde lleva el QR)
+- `/galeria` — galería de cartas (pide contraseña)

@@ -1,0 +1,252 @@
+import express from 'express';
+import dotenv from 'dotenv';
+import sharp from 'sharp';
+import crypto from 'crypto';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { CARTAS } from './cartas.js';
+
+dotenv.config();
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PORT = process.env.PORT || 3000;
+const GOOGLE_API_KEY = process.env.GOOGLE_API_KEY || '';
+const GEMINI_MODEL = process.env.GEMINI_MODEL || 'gemini-2.5-flash-image';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+const MAX_FOTOS = parseInt(process.env.MAX_FOTOS_GUARDADAS || '500', 10);
+
+const PUBLIC = path.join(__dirname, 'public');
+const ASSETS = path.join(PUBLIC, 'assets');
+const DOWNLOADS = path.join(__dirname, 'downloads');
+fs.mkdirSync(DOWNLOADS, { recursive: true });
+
+const app = express();
+app.set('trust proxy', true);
+app.use(express.json({ limit: '16mb' }));
+app.use(express.urlencoded({ extended: false }));
+app.use(express.static(PUBLIC));
+app.use('/downloads', express.static(DOWNLOADS, { maxAge: '1d' }));
+
+/* ---------------- utilidades ---------------- */
+const FILE_RE = /^loteria_\d{8}_\d{6}_[a-f0-9]{8}\.jpg$/;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// URL base pública (en localhost usa la IP de la red para que el QR funcione desde el celular)
+function baseUrl(req) {
+  if (process.env.PUBLIC_URL) return process.env.PUBLIC_URL.replace(/\/$/, '');
+  const host = req.get('host');
+  if (/^(localhost|127\.0\.0\.1)/.test(host)) {
+    const port = host.split(':')[1] || PORT;
+    for (const list of Object.values(os.networkInterfaces())) {
+      for (const i of list || []) if (i.family === 'IPv4' && !i.internal) return `http://${i.address}:${port}`;
+    }
+  }
+  return `${req.protocol}://${host}`;
+}
+
+function sello() {
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`;
+}
+
+function listarCartas() {
+  return fs.readdirSync(DOWNLOADS).filter(f => FILE_RE.test(f))
+    .map(f => ({ f, t: fs.statSync(path.join(DOWNLOADS, f)).mtimeMs }))
+    .sort((a, b) => b.t - a.t);
+}
+
+function limpiarAntiguas() {
+  try { for (const { f } of listarCartas().slice(MAX_FOTOS)) fs.unlinkSync(path.join(DOWNLOADS, f)); }
+  catch (e) { console.error('[foto-ia] limpieza:', e.message); }
+}
+
+/* ---------------- composición de la carta ---------------- */
+const FONT_MED = path.join(ASSETS, 'fonts', 'Everett-Medium.otf');
+const FONT_REG = path.join(ASSETS, 'fonts', 'Everett-Regular.otf');
+const C = { nube: '#F2F1EE', blanco: '#FFFFFF', bosque: '#042315', rojo: '#FF462D' };
+
+// Texto con Everett ajustado al ancho máximo
+async function texto(txt, fontfile, sizePx, color, maxW) {
+  for (let size = sizePx; size >= 20; size -= 4) {
+    // Everett si está en public/assets/fonts; si no, una fuente libre del sistema
+    const conFuente = fs.existsSync(fontfile);
+    const buf = await sharp({
+      text: { text: `<span foreground="${color}">${esc(txt)}</span>`, font: `${conFuente ? 'Everett' : 'sans'} ${size}`, ...(conFuente ? { fontfile } : {}), dpi: 72, rgba: true },
+    }).png().toBuffer();
+    const { width, height } = await sharp(buf).metadata();
+    if (width <= maxW || size <= 24) return { buf, width, height };
+  }
+}
+
+async function componerCarta(genBuf, num, titulo) {
+  const W = 1200, H = 1900;
+  const cx0 = 70, cy0 = 70, cx1 = W - 70, cy1 = 1680;
+  const ix0 = 112, iy0 = 112, iw = W - 224, ih = Math.round(iw * 4 / 3);
+
+  // Ilustración en 3:4 con un pequeño recorte extra (quita bordes que a veces agrega la IA)
+  const meta = await sharp(genBuf).metadata();
+  const k = Math.max(iw / meta.width, ih / meta.height) * 1.05;
+  const cw = Math.round(iw / k), ch = Math.round(ih / k);
+  const ilus = await sharp(genBuf)
+    .extract({ left: Math.max(0, Math.round((meta.width - cw) / 2)), top: Math.max(0, Math.round((meta.height - ch) / 2)), width: Math.min(cw, meta.width), height: Math.min(ch, meta.height) })
+    .resize(iw, ih, { fit: 'fill' }).toBuffer();
+
+  const marco = Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="${cx0}" y="${cy0}" width="${cx1 - cx0}" height="${cy1 - cy0}" fill="${C.bosque}"/>
+    <rect x="${cx0 + 12}" y="${cy0 + 12}" width="${cx1 - cx0 - 24}" height="${cy1 - cy0 - 24}" fill="${C.blanco}"/></svg>`);
+  const bordes = Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="${ix0}" y="${iy0}" width="${iw}" height="${ih}" fill="none" stroke="${C.bosque}" stroke-width="6"/>
+    <rect x="${ix0}" y="${iy0}" width="150" height="110" fill="${C.blanco}" stroke="${C.bosque}" stroke-width="6"/></svg>`);
+
+  const n = await texto(String(num), FONT_MED, 86, C.rojo, 130);
+  const t = await texto(titulo, FONT_REG, 118, C.bosque, iw - 40);
+  const titleTop = iy0 + ih, titleBottom = cy1 - 12;
+
+  const logoW = 420;
+  const logo = await sharp(path.join(ASSETS, 'kyndryl-logo-red.png')).resize({ width: logoW }).toBuffer();
+  const logoH = (await sharp(logo).metadata()).height;
+
+  return sharp({ create: { width: W, height: H, channels: 3, background: C.nube } })
+    .composite([
+      { input: marco, left: 0, top: 0 },
+      { input: ilus, left: ix0, top: iy0 },
+      { input: bordes, left: 0, top: 0 },
+      { input: n.buf, left: Math.round(ix0 + 75 - n.width / 2), top: Math.round(iy0 + 55 - n.height / 2) },
+      { input: t.buf, left: Math.round(W / 2 - t.width / 2), top: Math.round((titleTop + titleBottom) / 2 - t.height / 2) },
+      { input: logo, left: Math.round((W - logoW) / 2), top: Math.round(cy1 + (H - cy1 - logoH) / 2) },
+    ])
+    .jpeg({ quality: 92 }).toBuffer();
+}
+
+/* ---------------- API ---------------- */
+app.get('/api/cartas', (req, res) => {
+  res.json(Object.fromEntries(Object.entries(CARTAS).map(([n, c]) => [n, { titulo: c.titulo, emoji: c.emoji }])));
+});
+
+app.post('/api/generate', async (req, res) => {
+  const t0 = Date.now();
+  const fail = (msg, code = 400) => res.status(code).json({ ok: false, error: msg });
+  try {
+    if (!GOOGLE_API_KEY) return fail('Falta configurar GOOGLE_API_KEY', 500);
+    const num = parseInt(req.body?.carta, 10);
+    const carta = CARTAS[num];
+    if (!carta) return fail('Elige una carta');
+
+    const m = /^data:image\/(jpeg|png|webp);base64,/.exec(String(req.body?.image || ''));
+    if (!m) return fail('Toma o sube una foto');
+    const foto = Buffer.from(req.body.image.slice(req.body.image.indexOf(',') + 1), 'base64');
+    if (!foto.length || foto.length > 10 * 1024 * 1024) return fail('La foto no es válida o pesa más de 10 MB');
+
+    const prompt = 'Use the person in the attached photo as the only main character.\n'
+      + 'Create a brand-new illustration in the style of a traditional Mexican loteria card: vintage lithograph print look, bold dark outlines, '
+      + 'flat saturated colors, subtle paper grain texture, simple solid background, centered character.\n'
+      + `Scene (Spanish): ${carta.escena}.\n`
+      + "Tone: playful and humorous 'despecho' (heartbreak) Mexican pop culture, respectful and family friendly.\n"
+      + "Keep the person's face, facial features, skin tone, hairstyle, facial hair and glasses (if any) clearly recognizable.\n"
+      + 'Vertical 3:4 composition, full bleed, character from the waist or knees up. Do NOT draw any frame or border.\n'
+      + 'ABSOLUTELY NO text, letters, numbers, words, captions, signatures or logos anywhere in the image.';
+
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GOOGLE_API_KEY },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: `image/${m[1]}`, data: foto.toString('base64') } }] }],
+        generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4' } },
+      }),
+      signal: AbortSignal.timeout(150000),
+    });
+    const json = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      console.error('[foto-ia] Gemini', r.status, JSON.stringify(json).slice(0, 800));
+      return fail(`El servicio de IA respondió con error (${r.status}). ${json?.error?.message || ''}`, 502);
+    }
+    const parts = json?.candidates?.[0]?.content?.parts || [];
+    const genB64 = parts.map(p => p.inlineData?.data || p.inline_data?.data).find(Boolean);
+    if (!genB64) {
+      const reason = json?.candidates?.[0]?.finishReason || json?.promptFeedback?.blockReason || 'sin imagen';
+      return fail(`La IA no devolvió imagen (${reason}). Intenta con otra foto.`, 502);
+    }
+
+    const card = await componerCarta(Buffer.from(genB64, 'base64'), num, carta.titulo);
+    const file = `loteria_${sello()}_${crypto.randomBytes(4).toString('hex')}.jpg`;
+    fs.writeFileSync(path.join(DOWNLOADS, file), card);
+    limpiarAntiguas();
+
+    const base = baseUrl(req);
+    res.json({ ok: true, image: `downloads/${file}`, page: `${base}/d?f=${file}`, file, segundos: +((Date.now() - t0) / 1000).toFixed(2) });
+  } catch (e) {
+    console.error('[foto-ia]', e);
+    fail(e.name === 'TimeoutError' ? 'La IA tardó demasiado. Intenta de nuevo.' : 'Error al generar la carta', 500);
+  }
+});
+
+/* ---------------- página de descarga (QR) ---------------- */
+const head = (title) => `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><link rel="icon" href="assets/favicon.svg"><link rel="stylesheet" href="assets/brand.css">`;
+
+app.get(['/d', '/d.php'], (req, res) => {
+  const f = path.basename(String(req.query.f || ''));
+  const ok = FILE_RE.test(f) && fs.existsSync(path.join(DOWNLOADS, f));
+  if ('dl' in req.query && ok) return res.download(path.join(DOWNLOADS, f), 'Loteria-Despecho-Kyndryl.jpg');
+  res.status(ok ? 200 : 404).send(`${head('Tu carta · Lotería del Despecho')}
+<style>main{max-width:460px;margin:0 auto;padding:0 16px 40px}.ph{border-radius:12px;box-shadow:0 18px 50px rgba(61,60,60,.25);width:100%}</style></head>
+<body class="pattern"><script src="assets/loader.js"></script>
+<header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><span class="eyebrow">Lotería del Despecho</span></header>
+<main class="stack">${ok ? `
+  <img class="ph" src="downloads/${esc(f)}" alt="Tu carta de lotería">
+  <a class="btn block" href="d?f=${encodeURIComponent(f)}&dl=1">⬇ Descargar imagen</a>
+  <button class="btn ghost block" id="share" hidden>Compartir</button>
+  <p class="muted" style="text-align:center;font-size:.85rem">En iPhone también puedes mantener presionada la imagen y elegir “Guardar en Fotos”.</p>` : `
+  <div class="card" style="text-align:center"><h2>Imagen no encontrada</h2><p class="muted">Es posible que ya haya expirado.</p></div>`}
+</main>
+<script>
+const b=document.getElementById('share');
+if(b&&navigator.canShare){b.hidden=false;b.onclick=async()=>{try{const r=await fetch(document.querySelector('.ph').src);const file=new File([await r.blob()],'Loteria-Despecho-Kyndryl.jpg',{type:'image/jpeg'});
+if(navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Mi carta de la Lotería del Despecho'});}catch(e){}}}
+</script></body></html>`);
+});
+
+/* ---------------- galería (admin) ---------------- */
+const token = () => crypto.createHmac('sha256', ADMIN_PASSWORD).update('kyn_foto_admin').digest('hex');
+const isAdmin = req => ADMIN_PASSWORD && (req.get('cookie') || '').split(/;\s*/).includes(`kyn_foto=${token()}`);
+
+app.post(['/galeria', '/galeria.php'], (req, res) => {
+  const pass = String(req.body?.password || '');
+  const okPass = ADMIN_PASSWORD && pass.length === ADMIN_PASSWORD.length && crypto.timingSafeEqual(Buffer.from(pass), Buffer.from(ADMIN_PASSWORD));
+  if (okPass) res.setHeader('Set-Cookie', `kyn_foto=${token()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=43200`);
+  res.redirect(303, okPass ? 'galeria' : 'galeria?e=1');
+});
+
+app.get(['/galeria', '/galeria.php'], (req, res) => {
+  if ('salir' in req.query) { res.setHeader('Set-Cookie', 'kyn_foto=; Path=/; Max-Age=0'); return res.redirect(303, 'galeria'); }
+  if (!isAdmin(req)) {
+    return res.send(`${head('Foto IA · Acceso')}</head><body style="background:#fff;display:flex;align-items:center;justify-content:center;min-height:100vh;padding:16px">
+<form method="post" class="card stack" style="max-width:360px;width:100%;text-align:center">
+  <p class="eyebrow">Foto IA</p><h2>Panel de administrador</h2>
+  ${ADMIN_PASSWORD ? '' : '<p class="muted">Configura ADMIN_PASSWORD para entrar.</p>'}
+  ${'e' in req.query ? '<p style="color:var(--rojo)">Contraseña incorrecta</p>' : ''}
+  <input type="password" name="password" placeholder="Contraseña" autofocus required>
+  <button class="btn block">Entrar</button>
+</form></body></html>`);
+  }
+  const files = listarCartas();
+  const fmt = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+  res.send(`${head('Galería · Lotería del Despecho')}
+<style>main{max-width:1200px;margin:0 auto;padding:0 16px 60px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.g a{display:block;text-decoration:none}.g img{border-radius:8px;width:100%}.g span{font-size:.8rem;color:var(--muted)}</style></head>
+<body style="background:#fff">
+<header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><div class="row"><a class="btn ghost sm" href="./">Kiosco</a><a class="btn ghost sm" href="galeria?salir=1">Salir</a></div></header>
+<main class="stack">
+  <div><p class="eyebrow">Administrador</p><h1>Galería · ${files.length} cartas</h1></div>
+  <div class="g">${files.slice(0, 300).map(({ f, t }) => `<a href="d?f=${encodeURIComponent(f)}" target="_blank"><img loading="lazy" src="downloads/${esc(f)}" alt=""><span>${fmt(t)}</span></a>`).join('')}</div>
+</main></body></html>`);
+});
+
+app.get('/healthz', (req, res) => res.send('ok'));
+
+app.listen(PORT, () => {
+  console.log(`Lotería del Despecho · Kyndryl en http://localhost:${PORT}`);
+  if (!GOOGLE_API_KEY) console.warn('⚠ Falta GOOGLE_API_KEY en .env');
+  if (!ADMIN_PASSWORD) console.warn('⚠ Falta ADMIN_PASSWORD en .env (la galería queda bloqueada)');
+});
