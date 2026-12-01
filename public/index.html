@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Lotería del Despecho · Kyndryl</title>
+<title>La Lotería con IA · Kyndryl</title>
 <link rel="icon" href="assets/favicon.svg">
 <link rel="stylesheet" href="assets/brand.css">
 <script src="assets/qrious.min.js"></script>
@@ -18,8 +18,10 @@
   aspect-ratio:2/3;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s,box-shadow .15s;position:relative;padding:12px 8px 8px;user-select:none}
 .lcard:hover{transform:translateY(-4px)}
 .lcard{box-shadow:0 8px 24px rgba(61,60,60,.14)}
-.lcard .num{position:absolute;top:12px;left:12px;font-weight:500;color:var(--rojo);font-size:1.05rem;border:2px solid var(--bosque);padding:0 7px;background:#fff}
-.lcard .art{flex:1;display:grid;place-items:center;font-size:clamp(2.2rem,4.4vw,3.4rem);background:var(--acento-suave);margin:4px 4px 0;border:2px solid var(--bosque)}
+.lcard .num{z-index:2;position:absolute;top:12px;left:12px;font-weight:500;color:var(--rojo);font-size:1.05rem;border:2px solid var(--bosque);padding:0 7px;background:#fff}
+.lcard .art{flex:1;display:grid;place-items:center;font-size:clamp(2.2rem,4.4vw,3.4rem);background:var(--acento-suave);margin:4px 4px 0;border:2px solid var(--bosque);overflow:hidden;position:relative}
+.lcard .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.lcard .tipo{position:absolute;top:12px;right:12px;font-size:.62rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;background:var(--acento);color:#fff;padding:2px 7px;border-radius:999px;z-index:2}
 .lcard .tt{font-size:clamp(.78rem,1.2vw,.98rem);font-weight:500;padding:8px 2px 4px;line-height:1.1;min-height:2.6em;display:grid;place-items:center}
 .lcard.sel{box-shadow:0 0 0 5px var(--acento),0 14px 40px rgba(255,70,45,.3);transform:scale(1.04)}
 .lcard.sel:after{content:'✓';position:absolute;top:-12px;right:-12px;width:34px;height:34px;border-radius:50%;background:var(--acento);color:#fff;display:grid;place-items:center;font-weight:500}
@@ -55,8 +57,9 @@
 <section class="screen active" id="s-welcome">
   <img class="banner" src="assets/banner.jpg" alt="La Última y Nos Vamos · End of Year 2026" style="max-width:600px;margin-bottom:24px">
   <p class="eyebrow">Activación Kyndryl</p>
-  <h1 class="display" style="margin-top:10px">Lotería del <span>Despecho</span></h1>
-  <p class="lead">Elige tu carta, tómate una foto y la inteligencia artificial te convertirá en una carta de lotería despechada. Al final escanea el código QR para descargarla.</p>
+  <h1 class="display" style="margin-top:10px">La Lotería <span>con IA</span></h1>
+  <p style="font-size:1.4rem;font-weight:500;margin-top:6px">¡Conviértete en un personaje clásico!</p>
+  <p class="lead">Elige tu canción de despecho o tu personaje favorito, tómate una foto y la inteligencia artificial te convertirá en carta de lotería. Imprímela al momento y búscate en el tablero gigante.</p>
   <div class="card stack" style="max-width:460px;width:100%">
     <label class="check" style="justify-content:center"><input type="checkbox" id="terms"><span>Acepto los <a href="#" id="openTerms">términos y condiciones</a></span></label>
     <button class="btn block" id="bStart" disabled>Comenzar</button>
@@ -97,7 +100,8 @@
     <img id="resImg" alt="Tu carta de lotería">
     <div class="stack">
       <div class="qrbox"><h3>Escanea para descargar</h3><canvas id="qr"></canvas><p style="font-size:.9rem">Guárdala y compártela desde tu celular</p></div>
-      <a class="btn block" id="bDown" download>⬇ Descargar</a>
+      <button class="btn block" id="bPrint">🖨 Imprimir</button>
+      <a class="btn ghost block" id="bDown" download>⬇ Descargar</a>
       <button class="btn ghost block" id="bNew">Crear otra</button>
     </div>
   </div>
@@ -124,8 +128,15 @@
 <p class="foot">Imagen recreativa generada con IA · © Kyndryl</p>
 
 <script>
-const CARTAS = {"1": {"titulo": "El Ardido", "emoji": "🔥"}, "2": {"titulo": "La Despechada", "emoji": "💔"}, "3": {"titulo": "El Corazón Partido", "emoji": "❤️‍🩹"}, "4": {"titulo": "El Visto", "emoji": "📱"}, "5": {"titulo": "La Serenata", "emoji": "🎸"}, "6": {"titulo": "El Mariachi Llorón", "emoji": "🎺"}, "7": {"titulo": "La Rockola", "emoji": "🎶"}, "8": {"titulo": "El Que Se Fue", "emoji": "🧳"}, "9": {"titulo": "La Luna Sola", "emoji": "🌙"}, "10": {"titulo": "El Brindis", "emoji": "🥃"}, "11": {"titulo": "La Rosa Marchita", "emoji": "🥀"}, "12": {"titulo": "El Valiente", "emoji": "💪"}};
-document.getElementById('cards').innerHTML = Object.entries(CARTAS).map(([n,c]) => `<div class="lcard" data-n="${n}"><span class="num">${n}</span><div class="art">${c.emoji}</div><div class="tt">${c.titulo}</div></div>`).join('');
+let CARTAS = {};
+function pintaCartas() {
+  document.getElementById('cards').innerHTML = Object.entries(CARTAS).map(([n,c]) => `<div class="lcard" data-n="${n}"><span class="num">${n}</span>${c.tipo==='Canción'?'<span class="tipo">Canción</span>':''}<div class="art"><img src="assets/cartas/${n}.jpg" alt="" onerror="this.remove()">${c.emoji}</div><div class="tt">${c.titulo}</div></div>`).join('');
+  document.querySelectorAll('.lcard').forEach(c=>c.addEventListener('click',()=>{
+    document.querySelectorAll('.lcard').forEach(x=>x.classList.toggle('sel',x===c));
+    carta=+c.dataset.n; $('#bCardNext').disabled=false;
+  }));
+}
+fetch('api/cartas').then(r=>r.json()).then(d=>{CARTAS=d;pintaCartas()});
 const $ = s => document.querySelector(s);
 let carta = null, stream = null, inactivity;
 function toast(m, err){const t=$('#toast');t.textContent=m;t.className=err?'show err':'show';clearTimeout(t._t);t._t=setTimeout(()=>t.className='',4200)}
@@ -139,10 +150,6 @@ $('#openTerms').addEventListener('click',e=>{e.preventDefault();$('#mTerms').cla
 $('#bCloseTerms').addEventListener('click',()=>$('#mTerms').classList.remove('open'));
 
 // 2. Cartas
-document.querySelectorAll('.lcard').forEach(c=>c.addEventListener('click',()=>{
-  document.querySelectorAll('.lcard').forEach(x=>x.classList.toggle('sel',x===c));
-  carta=+c.dataset.n; $('#bCardNext').disabled=false;
-}));
 $('#bCardNext').addEventListener('click',()=>show('s-photo'));
 
 // 3. Foto
@@ -177,6 +184,7 @@ $('#bGen').addEventListener('click',async()=>{
     if(!d.ok)throw new Error(d.error);
     await new Promise(res=>{const im=$('#resImg');im.onload=res;im.onerror=res;im.src=d.image});
     $('#resTitle').textContent=CARTAS[carta].titulo;
+    lastFile=d.file;
     $('#bDown').href=d.image;$('#bDown').download='Loteria-Despecho-Kyndryl.jpg';
     new QRious({element:$('#qr'),value:d.page,size:440,level:'M'});
     show('s-result');
@@ -190,6 +198,13 @@ $('#bGen').addEventListener('click',async()=>{
 function reset(){carta=null;document.querySelectorAll('.lcard').forEach(x=>x.classList.remove('sel'));$('#bCardNext').disabled=true;setPreview('');$('#file').value='';$('#terms').checked=false;$('#bStart').disabled=true;show('s-welcome')}
 function armInactivity(){clearTimeout(inactivity);inactivity=setTimeout(()=>{if($('#s-result').classList.contains('active'))reset()},90000)}
 $('#bNew').addEventListener('click',()=>{clearTimeout(inactivity);reset()});
+let lastFile='';
+$('#bPrint').addEventListener('click',()=>{
+  if(!lastFile)return; armInactivity();
+  let f=document.getElementById('printFrame'); if(f)f.remove();
+  f=document.createElement('iframe'); f.id='printFrame'; f.style.cssText='position:fixed;width:0;height:0;border:0;right:0;bottom:0';
+  f.src='imprimir?f='+encodeURIComponent(lastFile); document.body.appendChild(f);
+});
 </script>
 </body>
 </html>

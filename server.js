@@ -58,7 +58,7 @@ function listarCartas() {
 }
 
 function limpiarAntiguas() {
-  try { for (const { f } of listarCartas().slice(MAX_FOTOS)) fs.unlinkSync(path.join(DOWNLOADS, f)); }
+  try { for (const { f } of listarCartas().slice(MAX_FOTOS)) for (const x of [f, 't_' + f]) fs.rmSync(path.join(DOWNLOADS, x), { force: true }); }
   catch (e) { console.error('[foto-ia] limpieza:', e.message); }
 }
 
@@ -122,7 +122,7 @@ async function componerCarta(genBuf, num, titulo) {
 
 /* ---------------- API ---------------- */
 app.get('/api/cartas', (req, res) => {
-  res.json(Object.fromEntries(Object.entries(CARTAS).map(([n, c]) => [n, { titulo: c.titulo, emoji: c.emoji }])));
+  res.json(Object.fromEntries(Object.entries(CARTAS).map(([n, c]) => [n, { titulo: c.titulo, emoji: c.emoji, tipo: c.tipo }])));
 });
 
 app.post('/api/generate', async (req, res) => {
@@ -172,6 +172,7 @@ app.post('/api/generate', async (req, res) => {
     const card = await componerCarta(Buffer.from(genB64, 'base64'), num, carta.titulo);
     const file = `loteria_${sello()}_${crypto.randomBytes(4).toString('hex')}.jpg`;
     fs.writeFileSync(path.join(DOWNLOADS, file), card);
+    await sharp(card).resize({ width: 360 }).jpeg({ quality: 80 }).toFile(path.join(DOWNLOADS, 't_' + file)); // miniatura para el tablero
     limpiarAntiguas();
 
     const base = baseUrl(req);
@@ -242,6 +243,25 @@ app.get(['/galeria', '/galeria.php'], (req, res) => {
   <div class="g">${files.slice(0, 300).map(({ f, t }) => `<a href="d?f=${encodeURIComponent(f)}" target="_blank"><img loading="lazy" src="downloads/${esc(f)}" alt=""><span>${fmt(t)}</span></a>`).join('')}</div>
 </main></body></html>`);
 });
+
+/* ---------------- impresión ---------------- */
+app.get('/imprimir', (req, res) => {
+  const f = path.basename(String(req.query.f || ''));
+  if (!FILE_RE.test(f) || !fs.existsSync(path.join(DOWNLOADS, f))) return res.status(404).send('No encontrada');
+  res.send(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><title>Imprimir carta</title>
+<style>@page{size:4in 6in;margin:0}html,body{margin:0;height:100%;background:#fff}
+body{display:flex;align-items:center;justify-content:center}img{max-width:100%;max-height:100vh;object-fit:contain}</style></head>
+<body><img src="downloads/${esc(f)}" onload="setTimeout(()=>{window.focus();window.print()},150)"></body></html>`);
+});
+
+/* ---------------- tablero gigante ---------------- */
+app.get('/api/ultimas', (req, res) => {
+  const lista = listarCartas().slice(0, 60).map(({ f, t }) => ({
+    f, t, img: fs.existsSync(path.join(DOWNLOADS, 't_' + f)) ? `downloads/t_${f}` : `downloads/${f}`, full: `downloads/${f}`,
+  }));
+  res.set('Cache-Control', 'no-store').json({ total: listarCartas().length, cartas: lista });
+});
+app.get('/tablero', (req, res) => res.sendFile(path.join(PUBLIC, 'tablero.html')));
 
 app.get('/healthz', (req, res) => res.send('ok'));
 
