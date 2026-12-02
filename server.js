@@ -142,7 +142,15 @@ app.post('/api/generate', async (req, res) => {
     const foto = Buffer.from(req.body.image.slice(req.body.image.indexOf(',') + 1), 'base64');
     if (!foto.length || foto.length > 10 * 1024 * 1024) return fail('La foto no es válida o pesa más de 10 MB');
 
-    const prompt = 'Use the person in the attached photo as the only main character.\n'
+    // Fondo propio de la carta (opcional): se manda como segunda imagen
+    const rutaFondo = path.join(ASSETS, 'fondos', `${num}.jpg`);
+    const fondo = fs.existsSync(rutaFondo) ? fs.readFileSync(rutaFondo) : null;
+
+    const prompt = 'Use the person in the FIRST attached photo as the only main character.\n'
+      + (fondo
+        ? 'The SECOND attached image is the card background: keep its colors, ornaments and composition as the backdrop, and place the person in front of it. '
+          + 'Replace any scenery from the scene description with this background, keeping the costume, props and companions.\n'
+        : '')
       + 'Draw them as a REALISTIC CARICATURE for a classic Mexican loteria card: a richly painted digital caricature with volume, realistic skin, hair and fabric textures, '
       + 'a slightly larger head and gently emphasized distinctive features, expressive but flattering, soft cinematic light, rich warm colors, subtle aged print grain. '
       + 'It must look unmistakably like this specific person: same face shape, eyes, nose, mouth, eyebrows, apparent age and body type. '
@@ -151,7 +159,7 @@ app.post('/api/generate', async (req, res) => {
       + 'Tone: dramatic, elegant heartbreak (despecho) Mexican pop culture, respectful and family friendly.\n'
       + (carta.efectos
         ? 'Include ONLY the elements named in the scene, painted as part of the artwork, around the person and never covering the face. Do not add any other icons, symbols or floating shapes.\n'
-        : 'Absolutely NO emojis, icons, stickers, cartoon symbols, small floating hearts or floating shapes. The background is plain painted scenery.\n')
+        : 'Absolutely NO emojis, icons, stickers, cartoon symbols, small floating hearts or floating shapes beyond what is already in the background.\n')
       + "Keep the person's face, facial features, skin tone, hairstyle, facial hair and glasses (if any) clearly recognizable.\n"
       + 'The person must remain a living human with natural skin: NOT a skeleton, skull, calavera or Day of the Dead face paint.\n'
       + 'Vertical 3:4 composition, full bleed, character from the waist or knees up. Do NOT draw any frame or border.\n'
@@ -161,7 +169,8 @@ app.post('/api/generate', async (req, res) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GOOGLE_API_KEY },
       body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: `image/${m[1]}`, data: foto.toString('base64') } }] }],
+        contents: [{ parts: [{ text: prompt }, { inline_data: { mime_type: `image/${m[1]}`, data: foto.toString('base64') } },
+          ...(fondo ? [{ inline_data: { mime_type: 'image/jpeg', data: fondo.toString('base64') } }] : [])] }],
         generationConfig: { responseModalities: ['IMAGE'], imageConfig: { aspectRatio: '3:4' } },
       }),
       signal: AbortSignal.timeout(150000),
@@ -206,7 +215,7 @@ app.get(['/d', '/d.php'], (req, res) => {
 <header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><span class="eyebrow">La Lotería con IA</span></header>
 <main class="stack">${ok ? `
   <img class="ph" src="downloads/${esc(f)}" alt="Tu carta de lotería">
-  <a class="btn block" href="d?f=${encodeURIComponent(f)}&dl=1">⬇ Descargar imagen</a>
+  <a class="btn block" href="d?f=${encodeURIComponent(f)}&dl=1">Descargar imagen</a>
   <button class="btn ghost block" id="share" hidden>Compartir</button>
   <p class="muted" style="text-align:center;font-size:.85rem">En iPhone también puedes mantener presionada la imagen y elegir “Guardar en Fotos”.</p>` : `
   <div class="card" style="text-align:center"><h2>Imagen no encontrada</h2><p class="muted">Es posible que ya haya expirado.</p></div>`}
