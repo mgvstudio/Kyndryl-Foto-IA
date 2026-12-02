@@ -9,8 +9,6 @@ npm-debug.log*
 downloads/*
 !downloads/.gitkeep
 
-# Versión anterior
-_legacy_node/
 config.php
 
 .DS_Store

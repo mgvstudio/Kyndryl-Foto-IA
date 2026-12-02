@@ -1,7 +1,7 @@
 {
   "name": "kyndryl-foto-ia",
   "version": "2.0.0",
-  "description": "Lotería del Despecho · Kyndryl: kiosco que convierte tu foto en carta de lotería con Gemini",
+  "description": "La Lotería con IA · Kyndryl: kiosco que convierte tu foto en carta de lotería con Gemini",
   "main": "server.js",
   "type": "module",
   "scripts": {

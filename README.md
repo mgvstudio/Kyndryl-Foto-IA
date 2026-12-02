@@ -2,7 +2,7 @@
 
 Kiosco donde la persona elige una carta de lotería, se toma una foto y Gemini la convierte en carta con el logo de Kyndryl. Al final escanea un QR para descargarla.
 
-Hecho en **Node.js + Express** (igual que Monday-Foto). La carta se arma con `sharp` usando la tipografía Everett.
+Hecho en **Node.js + Express**. La carta se arma con `sharp` usando la tipografía Everett.
 
 ## Correr en tu computadora
 ```

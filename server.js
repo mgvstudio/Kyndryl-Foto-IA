@@ -145,6 +145,8 @@ app.post('/api/generate', async (req, res) => {
       + `Scene (Spanish): ${carta.escena}.\n`
       + "Tone: playful and humorous 'despecho' (heartbreak) Mexican pop culture, respectful and family friendly.\n"
       + "Keep the person's face, facial features, skin tone, hairstyle, facial hair and glasses (if any) clearly recognizable.\n"
+      + 'The person must remain a living human with natural skin: NOT a skeleton, skull, calavera or Day of the Dead face paint.
+'
       + 'Vertical 3:4 composition, full bleed, character from the waist or knees up. Do NOT draw any frame or border.\n'
       + 'ABSOLUTELY NO text, letters, numbers, words, captions, signatures or logos anywhere in the image.';
 
@@ -191,10 +193,10 @@ app.get(['/d', '/d.php'], (req, res) => {
   const f = path.basename(String(req.query.f || ''));
   const ok = FILE_RE.test(f) && fs.existsSync(path.join(DOWNLOADS, f));
   if ('dl' in req.query && ok) return res.download(path.join(DOWNLOADS, f), 'Loteria-Despecho-Kyndryl.jpg');
-  res.status(ok ? 200 : 404).send(`${head('Tu carta · Lotería del Despecho')}
+  res.status(ok ? 200 : 404).send(`${head('Tu carta · La Lotería con IA')}
 <style>main{max-width:460px;margin:0 auto;padding:0 16px 40px}.ph{border-radius:12px;box-shadow:0 18px 50px rgba(61,60,60,.25);width:100%}</style></head>
 <body class="pattern"><script src="assets/loader.js"></script>
-<header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><span class="eyebrow">Lotería del Despecho</span></header>
+<header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><span class="eyebrow">La Lotería con IA</span></header>
 <main class="stack">${ok ? `
   <img class="ph" src="downloads/${esc(f)}" alt="Tu carta de lotería">
   <a class="btn block" href="d?f=${encodeURIComponent(f)}&dl=1">⬇ Descargar imagen</a>
@@ -205,7 +207,7 @@ app.get(['/d', '/d.php'], (req, res) => {
 <script>
 const b=document.getElementById('share');
 if(b&&navigator.canShare){b.hidden=false;b.onclick=async()=>{try{const r=await fetch(document.querySelector('.ph').src);const file=new File([await r.blob()],'Loteria-Despecho-Kyndryl.jpg',{type:'image/jpeg'});
-if(navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Mi carta de la Lotería del Despecho'});}catch(e){}}}
+if(navigator.canShare({files:[file]}))await navigator.share({files:[file],title:'Mi carta de la La Lotería con IA'});}catch(e){}}}
 </script></body></html>`);
 });
 
@@ -234,7 +236,7 @@ app.get(['/galeria', '/galeria.php'], (req, res) => {
   }
   const files = listarCartas();
   const fmt = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
-  res.send(`${head('Galería · Lotería del Despecho')}
+  res.send(`${head('Galería · La Lotería con IA')}
 <style>main{max-width:1200px;margin:0 auto;padding:0 16px 60px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.g a{display:block;text-decoration:none}.g img{border-radius:8px;width:100%}.g span{font-size:.8rem;color:var(--muted)}</style></head>
 <body style="background:#fff">
 <header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><div class="row"><a class="btn ghost sm" href="./">Kiosco</a><a class="btn ghost sm" href="galeria?salir=1">Salir</a></div></header>
@@ -266,7 +268,7 @@ app.get('/tablero', (req, res) => res.sendFile(path.join(PUBLIC, 'tablero.html')
 app.get('/healthz', (req, res) => res.send('ok'));
 
 app.listen(PORT, () => {
-  console.log(`Lotería del Despecho · Kyndryl en http://localhost:${PORT}`);
+  console.log(`La Lotería con IA · Kyndryl en http://localhost:${PORT}`);
   if (!GOOGLE_API_KEY) console.warn('⚠ Falta GOOGLE_API_KEY en .env');
   if (!ADMIN_PASSWORD) console.warn('⚠ Falta ADMIN_PASSWORD en .env (la galería queda bloqueada)');
 });
