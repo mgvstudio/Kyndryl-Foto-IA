@@ -149,7 +149,9 @@ app.post('/api/generate', async (req, res) => {
       + 'NOT a photograph, NOT flat vector art, NOT thick comic outlines.\n'
       + `Scene (Spanish): ${carta.escena}.\n`
       + 'Tone: dramatic, elegant heartbreak (despecho) Mexican pop culture, respectful and family friendly.\n'
-      + 'Absolutely NO emojis, icons, stickers, cartoon symbols, small floating hearts or floating shapes. The background is plain painted scenery.\n'
+      + (carta.efectos
+        ? 'Include ONLY the elements named in the scene, painted as part of the artwork, around the person and never covering the face. Do not add any other icons, symbols or floating shapes.\n'
+        : 'Absolutely NO emojis, icons, stickers, cartoon symbols, small floating hearts or floating shapes. The background is plain painted scenery.\n')
       + "Keep the person's face, facial features, skin tone, hairstyle, facial hair and glasses (if any) clearly recognizable.\n"
       + 'The person must remain a living human with natural skin: NOT a skeleton, skull, calavera or Day of the Dead face paint.\n'
       + 'Vertical 3:4 composition, full bleed, character from the waist or knees up. Do NOT draw any frame or border.\n'
