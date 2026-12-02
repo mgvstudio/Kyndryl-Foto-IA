@@ -143,9 +143,10 @@ app.post('/api/generate', async (req, res) => {
     if (!foto.length || foto.length > 10 * 1024 * 1024) return fail('La foto no es válida o pesa más de 10 MB');
 
     const prompt = 'Use the person in the attached photo as the only main character.\n'
-      + 'Create a REALISTIC portrait for a classic Mexican loteria card: photorealistic, like a finely hand-painted vintage studio portrait, '
-      + 'natural human proportions, real skin texture, real fabric, soft cinematic light, rich warm colors, softly painted sky or backdrop, subtle aged print grain. '
-      + 'NOT a cartoon, NOT flat vector art, NO black outlines, NO exaggerated eyes.\n'
+      + 'Draw them as a REALISTIC CARICATURE for a classic Mexican loteria card: a richly painted digital caricature with volume, realistic skin, hair and fabric textures, '
+      + 'a slightly larger head and gently emphasized distinctive features, expressive but flattering, soft cinematic light, rich warm colors, subtle aged print grain. '
+      + 'It must look unmistakably like this specific person: same face shape, eyes, nose, mouth, eyebrows, apparent age and body type. '
+      + 'NOT a photograph, NOT flat vector art, NOT thick comic outlines.\n'
       + `Scene (Spanish): ${carta.escena}.\n`
       + 'Tone: dramatic, elegant heartbreak (despecho) Mexican pop culture, respectful and family friendly.\n'
       + 'Absolutely NO emojis, icons, stickers, cartoon symbols, small floating hearts or floating shapes. The background is plain painted scenery.\n'
