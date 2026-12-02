@@ -20,3 +20,6 @@ public/assets/fonts/
 
 # Por si se copia aquí la versión PHP
 config.local.php
+
+# Material de marca (pesado y con fuentes de licencia comercial; solo local)
+KYNDRYL/
