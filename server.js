@@ -65,7 +65,7 @@ function limpiarAntiguas() {
 /* ---------------- composición de la carta ---------------- */
 const FONT_MED = path.join(ASSETS, 'fonts', 'Everett-Medium.otf');
 const FONT_REG = path.join(ASSETS, 'fonts', 'Everett-Regular.otf');
-const C = { nube: '#F2F1EE', blanco: '#FFFFFF', bosque: '#042315', rojo: '#FF462D' };
+const C = { nube: '#F2F1EE', crema: '#F6EEDA', tinta: '#2B1B14', rojo: '#FF462D' };
 
 // Texto con Everett ajustado al ancho máximo
 async function texto(txt, fontfile, sizePx, color, maxW) {
@@ -82,8 +82,8 @@ async function texto(txt, fontfile, sizePx, color, maxW) {
 
 async function componerCarta(genBuf, num, titulo) {
   const W = 1200, H = 1900;
-  const cx0 = 70, cy0 = 70, cx1 = W - 70, cy1 = 1680;
-  const ix0 = 112, iy0 = 112, iw = W - 224, ih = Math.round(iw * 4 / 3);
+  const cx0 = 56, cy0 = 56, cx1 = W - 56, cy1 = 1700;
+  const ix0 = 104, iy0 = 104, iw = W - 208, ih = Math.round(iw * 4 / 3);
 
   // Ilustración en 3:4 con un pequeño recorte extra (quita bordes que a veces agrega la IA)
   const meta = await sharp(genBuf).metadata();
@@ -93,16 +93,18 @@ async function componerCarta(genBuf, num, titulo) {
     .extract({ left: Math.max(0, Math.round((meta.width - cw) / 2)), top: Math.max(0, Math.round((meta.height - ch) / 2)), width: Math.min(cw, meta.width), height: Math.min(ch, meta.height) })
     .resize(iw, ih, { fit: 'fill' }).toBuffer();
 
+  // Carta clásica: cartón crema, filete doble, número arriba a la izquierda y nombre en mayúsculas
   const marco = Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
-    <rect x="${cx0}" y="${cy0}" width="${cx1 - cx0}" height="${cy1 - cy0}" fill="${C.bosque}"/>
-    <rect x="${cx0 + 12}" y="${cy0 + 12}" width="${cx1 - cx0 - 24}" height="${cy1 - cy0 - 24}" fill="${C.blanco}"/></svg>`);
+    <rect x="${cx0}" y="${cy0}" width="${cx1 - cx0}" height="${cy1 - cy0}" rx="34" fill="${C.crema}" stroke="#D8C9A6" stroke-width="3"/></svg>`);
   const bordes = Buffer.from(`<svg width="${W}" height="${H}" xmlns="http://www.w3.org/2000/svg">
-    <rect x="${ix0}" y="${iy0}" width="${iw}" height="${ih}" fill="none" stroke="${C.bosque}" stroke-width="6"/>
-    <rect x="${ix0}" y="${iy0}" width="150" height="110" fill="${C.blanco}" stroke="${C.bosque}" stroke-width="6"/></svg>`);
+    <rect x="${ix0}" y="${iy0}" width="${iw}" height="${ih}" fill="none" stroke="${C.tinta}" stroke-width="5"/>
+    <rect x="${ix0 + 12}" y="${iy0 + 12}" width="${iw - 24}" height="${ih - 24}" fill="none" stroke="${C.crema}" stroke-width="3" opacity="0.85"/></svg>`);
 
-  const n = await texto(String(num), FONT_MED, 86, C.rojo, 130);
-  const t = await texto(titulo, FONT_REG, 118, C.bosque, iw - 40);
-  const titleTop = iy0 + ih, titleBottom = cy1 - 12;
+  const n = await texto(String(num), FONT_MED, 84, C.tinta, 140);
+  const sombraNum = Buffer.from(`<svg width="150" height="116" xmlns="http://www.w3.org/2000/svg"><rect width="150" height="116" fill="${C.crema}"/>
+    <path d="M150 0V116H0" fill="none" stroke="${C.tinta}" stroke-width="8"/></svg>`);
+  const t = await texto(titulo.toUpperCase(), FONT_MED, 100, C.tinta, iw - 20);
+  const titleTop = iy0 + ih, titleBottom = cy1;
 
   const logoW = 420;
   const logo = await sharp(path.join(ASSETS, 'kyndryl-logo-red.png')).resize({ width: logoW }).toBuffer();
@@ -113,7 +115,8 @@ async function componerCarta(genBuf, num, titulo) {
       { input: marco, left: 0, top: 0 },
       { input: ilus, left: ix0, top: iy0 },
       { input: bordes, left: 0, top: 0 },
-      { input: n.buf, left: Math.round(ix0 + 75 - n.width / 2), top: Math.round(iy0 + 55 - n.height / 2) },
+      { input: sombraNum, left: ix0, top: iy0 },
+      { input: n.buf, left: Math.round(ix0 + 75 - n.width / 2), top: Math.round(iy0 + 56 - n.height / 2) },
       { input: t.buf, left: Math.round(W / 2 - t.width / 2), top: Math.round((titleTop + titleBottom) / 2 - t.height / 2) },
       { input: logo, left: Math.round((W - logoW) / 2), top: Math.round(cy1 + (H - cy1 - logoH) / 2) },
     ])
@@ -122,7 +125,7 @@ async function componerCarta(genBuf, num, titulo) {
 
 /* ---------------- API ---------------- */
 app.get('/api/cartas', (req, res) => {
-  res.json(Object.fromEntries(Object.entries(CARTAS).map(([n, c]) => [n, { titulo: c.titulo, emoji: c.emoji, tipo: c.tipo }])));
+  res.json(Object.fromEntries(Object.entries(CARTAS).map(([n, c]) => [n, { titulo: c.titulo, tipo: c.tipo }])));
 });
 
 app.post('/api/generate', async (req, res) => {
@@ -140,10 +143,12 @@ app.post('/api/generate', async (req, res) => {
     if (!foto.length || foto.length > 10 * 1024 * 1024) return fail('La foto no es válida o pesa más de 10 MB');
 
     const prompt = 'Use the person in the attached photo as the only main character.\n'
-      + 'Create a brand-new illustration in the style of a traditional Mexican loteria card: vintage lithograph print look, bold dark outlines, '
-      + 'flat saturated colors, subtle paper grain texture, simple solid background, centered character.\n'
+      + 'Create a REALISTIC portrait for a classic Mexican loteria card: photorealistic, like a finely hand-painted vintage studio portrait, '
+      + 'natural human proportions, real skin texture, real fabric, soft cinematic light, rich warm colors, softly painted sky or backdrop, subtle aged print grain. '
+      + 'NOT a cartoon, NOT flat vector art, NO black outlines, NO exaggerated eyes.\n'
       + `Scene (Spanish): ${carta.escena}.\n`
-      + "Tone: playful and humorous 'despecho' (heartbreak) Mexican pop culture, respectful and family friendly.\n"
+      + 'Tone: dramatic, elegant heartbreak (despecho) Mexican pop culture, respectful and family friendly.\n'
+      + 'Absolutely NO emojis, icons, stickers, cartoon symbols, small floating hearts or floating shapes. The background is plain painted scenery.\n'
       + "Keep the person's face, facial features, skin tone, hairstyle, facial hair and glasses (if any) clearly recognizable.\n"
       + 'The person must remain a living human with natural skin: NOT a skeleton, skull, calavera or Day of the Dead face paint.\n'
       + 'Vertical 3:4 composition, full bleed, character from the waist or knees up. Do NOT draw any frame or border.\n'

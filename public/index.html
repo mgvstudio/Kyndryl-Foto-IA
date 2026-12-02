@@ -24,7 +24,7 @@
 .lcard .tipo{position:absolute;top:12px;right:12px;font-size:.62rem;font-weight:500;letter-spacing:.06em;text-transform:uppercase;background:var(--acento);color:#fff;padding:2px 7px;border-radius:999px;z-index:2}
 .lcard .tt{font-size:clamp(.78rem,1.2vw,.98rem);font-weight:500;padding:8px 2px 4px;line-height:1.1;min-height:2.6em;display:grid;place-items:center}
 .lcard.sel{box-shadow:0 0 0 5px var(--acento),0 14px 40px rgba(255,70,45,.3);transform:scale(1.04)}
-.lcard.sel:after{content:'✓';position:absolute;top:-12px;right:-12px;width:34px;height:34px;border-radius:50%;background:var(--acento);color:#fff;display:grid;place-items:center;font-weight:500}
+.lcard.sel:after{content:'';position:absolute;top:-12px;right:-12px;width:34px;height:34px;border-radius:50%;background:var(--acento);color:#fff;display:grid;place-items:center;font-weight:500}
 .preview{position:relative;margin:18px auto}
 .preview img{max-height:42vh;border-radius:16px}
 .preview button{position:absolute;top:-12px;right:-12px;width:34px;height:34px;border-radius:50%;border:0;background:var(--rojo);color:#fff;font-size:1.2rem;cursor:pointer}
@@ -47,6 +47,13 @@
 .foot{position:fixed;bottom:14px;left:0;right:0;text-align:center;font-size:.75rem;color:var(--muted);pointer-events:none}
 @media(max-width:900px){.cards{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:560px){.cards{grid-template-columns:repeat(3,1fr);gap:10px}}
+/* Cartas estilo clásico realista */
+.lcard{background:#F6EEDA;border:0;outline:0;border-radius:12px;padding:8px 8px 6px;color:#2B1B14}
+.lcard .art{background:#e9dfc6;border:2px solid #2B1B14;margin:0}
+.lcard .num{top:10px;left:10px;background:#F6EEDA;color:#2B1B14;border:0;border-right:2px solid #2B1B14;border-bottom:2px solid #2B1B14;padding:0 8px;border-radius:0}
+.lcard .tt{text-transform:uppercase;letter-spacing:.02em}
+#loading .flip div{display:none}
+#loading #loadArt{width:150px;height:200px;object-fit:cover;border:8px solid #F6EEDA;border-radius:10px;box-shadow:0 14px 40px rgba(61,60,60,.25)}
 </style>
 </head>
 <body class="pattern" oncontextmenu="return false">
@@ -55,7 +62,7 @@
 
 <!-- 1. Bienvenida -->
 <section class="screen active" id="s-welcome">
-  <img class="banner" src="assets/banner.jpg" alt="La Última y Nos Vamos · End of Year 2026" style="max-width:600px;margin-bottom:24px">
+  <img class="banner" src="assets/portada.jpg" alt="Kyndryl · La Lotería con IA" style="max-width:760px;margin-bottom:24px">
   <p class="eyebrow">Activación Kyndryl</p>
   <h1 class="display" style="margin-top:10px">La Lotería <span>con IA</span></h1>
   <p style="font-size:1.4rem;font-weight:500;margin-top:6px">¡Conviértete en un personaje clásico!</p>
@@ -83,13 +90,13 @@
   <p class="muted" style="margin-top:8px">De frente, con buena luz y sin lentes oscuros.</p>
   <div class="preview" id="prevBox" style="display:none"><img id="prevImg" alt=""><button id="bRemove" title="Quitar">×</button></div>
   <div class="row center" style="margin-top:18px">
-    <button class="btn" id="bCam">📷 Usar cámara</button>
-    <button class="btn ghost" id="bUpload">📁 Subir foto</button>
+    <button class="btn" id="bCam">Usar cámara</button>
+    <button class="btn ghost" id="bUpload">Subir foto</button>
     <input type="file" id="file" accept="image/*" hidden>
   </div>
   <div class="row center" style="margin-top:22px">
     <button class="btn ghost" data-go="s-card">← Cambiar carta</button>
-    <button class="btn verde" id="bGen" disabled>✨ Crear mi carta</button>
+    <button class="btn verde" id="bGen" disabled>Crear mi carta</button>
   </div>
 </section>
 
@@ -100,8 +107,8 @@
     <img id="resImg" alt="Tu carta de lotería">
     <div class="stack">
       <div class="qrbox"><h3>Escanea para descargar</h3><canvas id="qr"></canvas><p style="font-size:.9rem">Guárdala y compártela desde tu celular</p></div>
-      <button class="btn block" id="bPrint">🖨 Imprimir</button>
-      <a class="btn ghost block" id="bDown" download>⬇ Descargar</a>
+      <button class="btn block" id="bPrint">Imprimir</button>
+      <a class="btn ghost block" id="bDown" download>Descargar</a>
       <button class="btn ghost block" id="bNew">Crear otra</button>
     </div>
   </div>
@@ -123,14 +130,14 @@
   <div class="row center" style="margin-top:16px"><button class="btn verde" id="bShot">Tomar foto</button><button class="btn ghost" id="bCamClose">Cerrar</button></div>
 </div></div>
 
-<div id="loading"><div class="flip"><div id="loadEmoji">🎴</div></div><div id="loadMsg">Barajeando tu carta…</div><small class="muted">Esto toma unos segundos</small></div>
+<div id="loading"><div class="flip"><img id="loadArt" src="assets/cartas/9.jpg" alt=""></div><div id="loadMsg">Barajeando tu carta…</div><small class="muted">Esto toma unos segundos</small></div>
 <div id="toast"></div>
 <p class="foot">Imagen recreativa generada con IA · © Kyndryl</p>
 
 <script>
 let CARTAS = {};
 function pintaCartas() {
-  document.getElementById('cards').innerHTML = Object.entries(CARTAS).map(([n,c]) => `<div class="lcard" data-n="${n}"><span class="num">${n}</span>${c.tipo==='Canción'?'<span class="tipo">Canción</span>':''}<div class="art"><img src="assets/cartas/${n}.jpg" alt="" onerror="this.remove()">${c.emoji}</div><div class="tt">${c.titulo}</div></div>`).join('');
+  document.getElementById('cards').innerHTML = Object.entries(CARTAS).map(([n,c]) => `<div class="lcard" data-n="${n}"><span class="num">${n}</span>${c.tipo==='Canción'?'<span class="tipo">Canción</span>':''}<div class="art"><img src="assets/cartas/${n}.jpg" alt=""></div><div class="tt">${c.titulo}</div></div>`).join('');
   document.querySelectorAll('.lcard').forEach(c=>c.addEventListener('click',()=>{
     document.querySelectorAll('.lcard').forEach(x=>x.classList.toggle('sel',x===c));
     carta=+c.dataset.n; $('#bCardNext').disabled=false;
@@ -176,7 +183,7 @@ $('#bShot').addEventListener('click',()=>{
 const MSGS=['Barajeando tu carta…','Afinando al mariachi…','Sirviendo el tequila…','Buscando la canción perfecta…','Pintando tu despecho…','Casi lista…'];
 $('#bGen').addEventListener('click',async()=>{
   if(!carta){show('s-card');return}
-  $('#loading').style.display='flex';$('#loadEmoji').textContent=CARTAS[carta].emoji;
+  $('#loading').style.display='flex';$('#loadArt').src=`assets/cartas/${carta}.jpg`;
   let i=0;$('#loadMsg').textContent=MSGS[0];const mt=setInterval(()=>$('#loadMsg').textContent=MSGS[++i%MSGS.length],3500);
   try{
     const r=await fetch('api/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({carta,image:$('#prevImg').src})});

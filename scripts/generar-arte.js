@@ -20,8 +20,8 @@ const lista = Object.entries(CARTAS).filter(([n]) => pedir.length ? pedir.includ
 
 for (const [n, c] of lista) {
   const prompt = `Illustration for a traditional Mexican loteria card: ${c.arte}. `
-    + 'Vintage lithograph print look, bold dark outlines, flat saturated colors (warm reds, oranges, turquoise, golden yellow), '
-    + 'subtle paper grain, simple solid background, single centered subject, playful heartbreak theme. '
+    + 'REALISTIC, finely hand-painted vintage oil illustration with natural volume, lifelike textures and soft cinematic light, '
+    + 'warm rich colors, softly painted sky background, subtle aged print grain, single centered subject. NOT a cartoon, no black outlines. '
     + 'Vertical 3:4. ABSOLUTELY NO text, letters, numbers, frame, border or logo.';
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent`, {
     method: 'POST',
