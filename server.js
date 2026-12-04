@@ -254,29 +254,34 @@ app.get(['/galeria', '/galeria.php'], (req, res) => {
   const files = listarCartas();
   const fmt = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   res.send(`${head('Galería · La Lotería con IA')}
-<style>main{max-width:1200px;margin:0 auto;padding:0 16px 60px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.c{position:relative;border-radius:8px;outline:3px solid transparent;cursor:pointer}.c.sel{outline-color:var(--rojo)}.c img{border-radius:8px;width:100%;display:block}.c span{font-size:.8rem;color:var(--muted)}.c .k{position:absolute;top:8px;left:8px;width:22px;height:22px;accent-color:#FF462D}.c .x{position:absolute;top:6px;right:6px;border:0;border-radius:50%;width:28px;height:28px;background:rgba(0,0,0,.65);color:#fff;font-size:16px;cursor:pointer}.bar{position:sticky;top:0;z-index:5;background:#fff;padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #eee}</style></head>
+<style>main{max-width:1200px;margin:0 auto;padding:0 16px 60px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.c{position:relative;border-radius:8px;outline:3px solid transparent;cursor:pointer}.c.sel{outline-color:var(--rojo)}.c img{border-radius:8px;width:100%;display:block}.c span{font-size:.8rem;color:var(--muted)}.c .k{position:absolute;top:8px;left:8px;width:22px;height:22px;accent-color:#FF462D}.acc{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.acc .btn{flex:1;padding-left:8px;padding-right:8px}dialog{margin:auto;border:0;border-radius:16px;padding:24px;max-width:340px;width:calc(100% - 32px);text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}dialog::backdrop{background:rgba(0,0,0,.5)}dialog .row{justify-content:center;margin-top:18px}.bar{position:sticky;top:0;z-index:5;background:#fff;padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #eee}</style></head>
 <body style="background:#fff">
 <header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><div class="row"><a class="btn ghost sm" href="./">Kiosco</a><a class="btn ghost sm" href="galeria?salir=1">Salir</a></div></header>
 <main class="stack">
   <div><p class="eyebrow">Administrador</p><h1>Galería · <span id="tot">${files.length}</span> cartas</h1></div>
-  <div class="bar"><button class="btn ghost sm" id="todas">Seleccionar todas</button><button class="btn ghost sm" id="ninguna">Quitar selección</button><button class="btn sm" id="bajar" disabled>Descargar seleccionadas (0)</button><a class="btn sm" href="galeria/zip">Descargar todas (ZIP)</a><button class="btn ghost sm" id="borrar" disabled>Borrar seleccionadas (0)</button><a class="btn ghost sm" href="tablero" target="_blank">Ver tablero</a></div>
-  <div class="g" id="g">${files.slice(0, 300).map(({ f, t }) => `<div class="c" data-f="${esc(f)}"><input class="k" type="checkbox"><img loading="lazy" src="downloads/${esc(f)}" alt=""><button class="x" title="Borrar">×</button><span>${fmt(t)}</span> · <a href="downloads/${esc(f)}" download>Descargar</a></div>`).join('')}</div>
+  <div class="bar"><button class="btn ghost sm" id="todas">Seleccionar todas</button><button class="btn ghost sm" id="ninguna">Quitar selección</button><button class="btn sm" id="bajar" disabled>Descargar seleccionadas (0)</button><a class="btn sm" id="zipTodas" href="galeria/zip">Descargar todas (ZIP)</a><button class="btn ghost sm" id="borrar" disabled>Borrar seleccionadas (0)</button><a class="btn ghost sm" href="tablero" target="_blank">Ver tablero</a></div>
+  <div class="g" id="g">${files.slice(0, 300).map(({ f, t }) => `<div class="c" data-f="${esc(f)}"><input class="k" type="checkbox"><img loading="lazy" src="downloads/${esc(f)}" alt=""><span>${fmt(t)}</span><div class="acc"><button class="btn sm bajar1">Descargar</button><button class="btn ghost sm x">Eliminar</button></div></div>`).join('')}</div>
 </main>
+<dialog id="dlg"><form method="dialog"><h2>¿Estás seguro?</h2><p id="msg"></p><div class="row"><button class="btn ghost sm" value="no" autofocus>Cancelar</button><button class="btn sm" value="si">Sí, continuar</button></div></form></dialog>
 <form id="zip" method="post" action="galeria/zip" hidden><input name="files"></form>
 <script>
 const g=document.getElementById('g'),bt=document.getElementById('borrar');
 const cards=()=>[...g.querySelectorAll('.c')],sel=()=>cards().filter(c=>c.querySelector('.k').checked);
 function upd(){cards().forEach(c=>c.classList.toggle('sel',c.querySelector('.k').checked));const n=sel().length;bt.textContent='Borrar seleccionadas ('+n+')';bt.disabled=!n;
   const bj=document.getElementById('bajar');bj.textContent='Descargar seleccionadas ('+n+')';bj.disabled=!n}
-async function borra(list){if(!list.length||!confirm('¿Borrar '+list.length+' carta(s)? No se puede deshacer.'))return;
+function seguro(texto){const d=document.getElementById('dlg');document.getElementById('msg').textContent=texto;d.returnValue='';d.showModal();
+  return new Promise(ok=>d.addEventListener('close',()=>ok(d.returnValue==='si'),{once:true}))}
+async function borra(list){if(!list.length||!await seguro('Se eliminará(n) '+list.length+' carta(s). No se puede deshacer.'))return;
   const r=await fetch('galeria/borrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:list.map(c=>c.dataset.f)})});
   if(!r.ok)return alert('No se pudo borrar');list.forEach(c=>c.remove());document.getElementById('tot').textContent=(await r.json()).total;upd()}
-g.addEventListener('click',e=>{const c=e.target.closest('.c');if(!c||e.target.closest('a'))return;
+g.addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;
   if(e.target.classList.contains('x')){borra([c]);return}
+  if(e.target.classList.contains('bajar1')){seguro('Se descargará esta carta.').then(si=>{if(!si)return;const a=document.createElement('a');a.href='downloads/'+c.dataset.f;a.download=c.dataset.f;a.click()});return}
   if(e.target.classList.contains('k')){upd();return}
   const k=c.querySelector('.k');k.checked=!k.checked;upd()});
 bt.onclick=()=>borra(sel());
-document.getElementById('bajar').onclick=()=>{const f=document.getElementById('zip');f.files.value=sel().map(c=>c.dataset.f).join(',');f.submit()};
+document.getElementById('bajar').onclick=async()=>{const l=sel();if(!await seguro('Se descargarán '+l.length+' carta(s) en un ZIP.'))return;const f=document.getElementById('zip');f.files.value=l.map(c=>c.dataset.f).join(',');f.submit()};
+document.getElementById('zipTodas').onclick=async e=>{e.preventDefault();if(await seguro('Se descargarán todas las cartas en un ZIP.'))location.href='galeria/zip'};
 document.getElementById('todas').onclick=()=>{cards().forEach(c=>c.querySelector('.k').checked=true);upd()};
 document.getElementById('ninguna').onclick=()=>{cards().forEach(c=>c.querySelector('.k').checked=false);upd()};
 </script></body></html>`);
