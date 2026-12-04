@@ -253,13 +253,39 @@ app.get(['/galeria', '/galeria.php'], (req, res) => {
   const files = listarCartas();
   const fmt = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return `${p(d.getDate())}/${p(d.getMonth() + 1)} ${p(d.getHours())}:${p(d.getMinutes())}`; };
   res.send(`${head('Galería · La Lotería con IA')}
-<style>main{max-width:1200px;margin:0 auto;padding:0 16px 60px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.g a{display:block;text-decoration:none}.g img{border-radius:8px;width:100%}.g span{font-size:.8rem;color:var(--muted)}</style></head>
+<style>main{max-width:1200px;margin:0 auto;padding:0 16px 60px}.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}.c{position:relative;border-radius:8px;outline:3px solid transparent;cursor:pointer}.c.sel{outline-color:var(--rojo)}.c img{border-radius:8px;width:100%;display:block}.c span{font-size:.8rem;color:var(--muted)}.c .k{position:absolute;top:8px;left:8px;width:22px;height:22px;accent-color:#FF462D}.c .x{position:absolute;top:6px;right:6px;border:0;border-radius:50%;width:28px;height:28px;background:rgba(0,0,0,.65);color:#fff;font-size:16px;cursor:pointer}.bar{position:sticky;top:0;z-index:5;background:#fff;padding:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #eee}</style></head>
 <body style="background:#fff">
 <header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><div class="row"><a class="btn ghost sm" href="./">Kiosco</a><a class="btn ghost sm" href="galeria?salir=1">Salir</a></div></header>
 <main class="stack">
-  <div><p class="eyebrow">Administrador</p><h1>Galería · ${files.length} cartas</h1></div>
-  <div class="g">${files.slice(0, 300).map(({ f, t }) => `<a href="d?f=${encodeURIComponent(f)}" target="_blank"><img loading="lazy" src="downloads/${esc(f)}" alt=""><span>${fmt(t)}</span></a>`).join('')}</div>
-</main></body></html>`);
+  <div><p class="eyebrow">Administrador</p><h1>Galería · <span id="tot">${files.length}</span> cartas</h1></div>
+  <div class="bar"><button class="btn ghost sm" id="todas">Seleccionar todas</button><button class="btn ghost sm" id="ninguna">Quitar selección</button><button class="btn sm" id="borrar" disabled>Borrar seleccionadas (0)</button><a class="btn ghost sm" href="tablero" target="_blank">Ver tablero</a></div>
+  <div class="g" id="g">${files.slice(0, 300).map(({ f, t }) => `<div class="c" data-f="${esc(f)}"><input class="k" type="checkbox"><img loading="lazy" src="downloads/${esc(f)}" alt=""><button class="x" title="Borrar">×</button><span>${fmt(t)}</span></div>`).join('')}</div>
+</main>
+<script>
+const g=document.getElementById('g'),bt=document.getElementById('borrar');
+const cards=()=>[...g.querySelectorAll('.c')],sel=()=>cards().filter(c=>c.querySelector('.k').checked);
+function upd(){cards().forEach(c=>c.classList.toggle('sel',c.querySelector('.k').checked));const n=sel().length;bt.textContent='Borrar seleccionadas ('+n+')';bt.disabled=!n}
+async function borra(list){if(!list.length||!confirm('¿Borrar '+list.length+' carta(s)? No se puede deshacer.'))return;
+  const r=await fetch('galeria/borrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:list.map(c=>c.dataset.f)})});
+  if(!r.ok)return alert('No se pudo borrar');list.forEach(c=>c.remove());document.getElementById('tot').textContent=(await r.json()).total;upd()}
+g.addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;
+  if(e.target.classList.contains('x')){borra([c]);return}
+  if(e.target.classList.contains('k')){upd();return}
+  const k=c.querySelector('.k');k.checked=!k.checked;upd()});
+bt.onclick=()=>borra(sel());
+document.getElementById('todas').onclick=()=>{cards().forEach(c=>c.querySelector('.k').checked=true);upd()};
+document.getElementById('ninguna').onclick=()=>{cards().forEach(c=>c.querySelector('.k').checked=false);upd()};
+</script></body></html>`);
+});
+
+app.post('/galeria/borrar', (req, res) => {
+  if (!isAdmin(req)) return res.status(401).json({ error: 'No autorizado' });
+  const lista = Array.isArray(req.body?.files) ? req.body.files.slice(0, 500) : [];
+  for (const x of lista) {
+    const f = path.basename(String(x));
+    if (FILE_RE.test(f)) for (const n of [f, 't_' + f]) fs.rmSync(path.join(DOWNLOADS, n), { force: true });
+  }
+  res.json({ total: listarCartas().length });
 });
 
 /* ---------------- impresión ---------------- */
