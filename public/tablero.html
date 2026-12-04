@@ -9,28 +9,28 @@
 <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 <style>
 html,body{height:100%;overflow:hidden;background:#fff}
-.tb{height:100vh;display:grid;grid-template-rows:auto 1fr;padding:2.6vh 2.4vw 2vh;gap:2vh}
+.tb{height:100vh;display:grid;grid-template-rows:auto 1fr;padding:1.6vh 1.4vw 1.4vh;gap:1.4vh}
 .head{display:flex;align-items:center;gap:2vw}
-.head .logo{height:4.6vh}
-.head h1{font-size:5vh;font-weight:300;letter-spacing:-.02em;line-height:1}
+.head .logo{height:3.8vh}
+.head h1{font-size:4.2vh;font-weight:300;letter-spacing:-.02em;line-height:1}
 .head h1 span{color:var(--acento)}
-.head .sub{font-size:2vh;color:var(--muted);margin-top:.6vh}
+.head .sub{font-size:1.7vh;color:var(--muted);margin-top:.6vh}
 .head .cnt{margin-left:auto;text-align:right}
-.head .cnt b{display:block;font-size:6vh;font-weight:300;line-height:1;color:var(--acento)}
+.head .cnt b{display:block;font-size:5vh;font-weight:300;line-height:1;color:var(--acento)}
 .head .cnt small{font-size:1.6vh;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.board{display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);gap:1.2vh;min-height:0;
-  padding:1.2vh;border-radius:2.4vh;background:linear-gradient(135deg,var(--rojo),var(--naranja));box-shadow:0 2vh 5vh rgba(255,70,45,.25)}
-.slot{position:relative;min-height:0;border-radius:1vh;overflow:hidden;background:rgba(255,255,255,.18);display:grid;place-items:center;perspective:900px}
+.board{display:grid;grid-template-columns:repeat(var(--cols),1fr);grid-template-rows:repeat(var(--rows),1fr);gap:1vh;min-height:0;
+  padding:1vh;border-radius:2.4vh;background:linear-gradient(135deg,var(--rojo),var(--naranja));box-shadow:0 2vh 5vh rgba(255,70,45,.25)}
+.slot{position:relative;min-height:0;border-radius:1vh;overflow:hidden;background:rgba(255,255,255,.18);display:grid;place-items:center;perspective:1200px}
 .slot .n{font-size:3.2vh;font-weight:300;color:rgba(255,255,255,.75)}
 .slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#F2F1EE}
-.slot img.in{animation:voltea .9s cubic-bezier(.2,1.2,.4,1)}
-@keyframes voltea{from{transform:rotateY(90deg) scale(.8);opacity:0}to{transform:none;opacity:1}}
-#spot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:2.4vh;z-index:10;
+.slot img.in{animation:voltea 1.2s cubic-bezier(.2,1.3,.4,1);z-index:2}
+@keyframes voltea{from{transform:rotateY(180deg) scale(1.35);opacity:0}to{transform:none;opacity:1}}
+#spot{position:fixed;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1.6vh;z-index:10;
   background:radial-gradient(circle at 50% 50%,rgba(255,237,228,.97),rgba(255,255,255,.97) 70%)}
 #spot.on{display:flex}
-#spot p{font-size:6vh;font-weight:500;color:var(--acento);letter-spacing:-.02em;animation:sube .6s ease both}
-#spot img{height:72vh;border-radius:1.4vh;box-shadow:0 3vh 7vh rgba(61,60,60,.3);animation:pop .8s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes pop{from{transform:scale(.4) rotate(-8deg);opacity:0}to{transform:none;opacity:1}}
+#spot p{font-size:7vh;font-weight:500;color:var(--acento);letter-spacing:-.02em;animation:sube .6s ease both}
+#spot img{height:84vh;border-radius:1.8vh;box-shadow:0 4vh 9vh rgba(61,60,60,.3);animation:pop .8s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes pop{from{transform:scale(.2) rotate(-14deg);opacity:0}to{transform:none;opacity:1}}
 @keyframes sube{from{transform:translateY(3vh);opacity:0}to{transform:none;opacity:1}}
 </style>
 </head>
@@ -47,7 +47,7 @@ html,body{height:100%;overflow:hidden;background:#fff}
 <div id="spot"><p>¡Nueva carta!</p><img id="spotImg" alt=""></div>
 <script>
 // Tablero gigante: se llena con las cartas que se van generando (la más nueva primero).
-const COLS = 10, ROWS = 3, SLOTS = COLS * ROWS;
+const COLS = 8, ROWS = 2, SLOTS = COLS * ROWS;
 const board = document.getElementById('board');
 board.style.setProperty('--cols', COLS); board.style.setProperty('--rows', ROWS);
 board.innerHTML = Array.from({length: SLOTS}, (_, i) => `<div class="slot"><span class="n">${i + 1}</span></div>`).join('');
@@ -67,8 +67,8 @@ async function spotlight(c) {
   const im = document.getElementById('spotImg');
   await new Promise(r => { im.onload = im.onerror = r; im.src = c.full; });
   const s = document.getElementById('spot'); s.classList.remove('on'); void s.offsetWidth; s.classList.add('on');
-  if (window.confetti) { confetti({particleCount: 160, spread: 100, origin: {y: .6}, colors: ['#FF462D', '#FF7A2F', '#FFB547', '#F2F1EE']}); }
-  await new Promise(r => setTimeout(r, 4500));
+  if (window.confetti) { confetti({particleCount: 300, spread: 130, startVelocity: 55, scalar: 1.4, origin: {y: .6}, colors: ['#FF462D', '#FF7A2F', '#FFB547', '#F2F1EE']}); }
+  await new Promise(r => setTimeout(r, 5500));
   s.classList.remove('on');
 }
 async function siguiente(lista) {
