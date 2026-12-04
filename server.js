@@ -1,6 +1,7 @@
 import express from 'express';
 import dotenv from 'dotenv';
 import sharp from 'sharp';
+import archiver from 'archiver';
 import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
@@ -258,21 +259,24 @@ app.get(['/galeria', '/galeria.php'], (req, res) => {
 <header class="topbar"><img class="logo" src="assets/kyndryl-logo-red.svg" alt="Kyndryl"><div class="row"><a class="btn ghost sm" href="./">Kiosco</a><a class="btn ghost sm" href="galeria?salir=1">Salir</a></div></header>
 <main class="stack">
   <div><p class="eyebrow">Administrador</p><h1>Galería · <span id="tot">${files.length}</span> cartas</h1></div>
-  <div class="bar"><button class="btn ghost sm" id="todas">Seleccionar todas</button><button class="btn ghost sm" id="ninguna">Quitar selección</button><button class="btn sm" id="borrar" disabled>Borrar seleccionadas (0)</button><a class="btn ghost sm" href="tablero" target="_blank">Ver tablero</a></div>
-  <div class="g" id="g">${files.slice(0, 300).map(({ f, t }) => `<div class="c" data-f="${esc(f)}"><input class="k" type="checkbox"><img loading="lazy" src="downloads/${esc(f)}" alt=""><button class="x" title="Borrar">×</button><span>${fmt(t)}</span></div>`).join('')}</div>
+  <div class="bar"><button class="btn ghost sm" id="todas">Seleccionar todas</button><button class="btn ghost sm" id="ninguna">Quitar selección</button><button class="btn sm" id="bajar" disabled>Descargar seleccionadas (0)</button><a class="btn sm" href="galeria/zip">Descargar todas (ZIP)</a><button class="btn ghost sm" id="borrar" disabled>Borrar seleccionadas (0)</button><a class="btn ghost sm" href="tablero" target="_blank">Ver tablero</a></div>
+  <div class="g" id="g">${files.slice(0, 300).map(({ f, t }) => `<div class="c" data-f="${esc(f)}"><input class="k" type="checkbox"><img loading="lazy" src="downloads/${esc(f)}" alt=""><button class="x" title="Borrar">×</button><span>${fmt(t)}</span> · <a href="downloads/${esc(f)}" download>Descargar</a></div>`).join('')}</div>
 </main>
+<form id="zip" method="post" action="galeria/zip" hidden><input name="files"></form>
 <script>
 const g=document.getElementById('g'),bt=document.getElementById('borrar');
 const cards=()=>[...g.querySelectorAll('.c')],sel=()=>cards().filter(c=>c.querySelector('.k').checked);
-function upd(){cards().forEach(c=>c.classList.toggle('sel',c.querySelector('.k').checked));const n=sel().length;bt.textContent='Borrar seleccionadas ('+n+')';bt.disabled=!n}
+function upd(){cards().forEach(c=>c.classList.toggle('sel',c.querySelector('.k').checked));const n=sel().length;bt.textContent='Borrar seleccionadas ('+n+')';bt.disabled=!n;
+  const bj=document.getElementById('bajar');bj.textContent='Descargar seleccionadas ('+n+')';bj.disabled=!n}
 async function borra(list){if(!list.length||!confirm('¿Borrar '+list.length+' carta(s)? No se puede deshacer.'))return;
   const r=await fetch('galeria/borrar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({files:list.map(c=>c.dataset.f)})});
   if(!r.ok)return alert('No se pudo borrar');list.forEach(c=>c.remove());document.getElementById('tot').textContent=(await r.json()).total;upd()}
-g.addEventListener('click',e=>{const c=e.target.closest('.c');if(!c)return;
+g.addEventListener('click',e=>{const c=e.target.closest('.c');if(!c||e.target.closest('a'))return;
   if(e.target.classList.contains('x')){borra([c]);return}
   if(e.target.classList.contains('k')){upd();return}
   const k=c.querySelector('.k');k.checked=!k.checked;upd()});
 bt.onclick=()=>borra(sel());
+document.getElementById('bajar').onclick=()=>{const f=document.getElementById('zip');f.files.value=sel().map(c=>c.dataset.f).join(',');f.submit()};
 document.getElementById('todas').onclick=()=>{cards().forEach(c=>c.querySelector('.k').checked=true);upd()};
 document.getElementById('ninguna').onclick=()=>{cards().forEach(c=>c.querySelector('.k').checked=false);upd()};
 </script></body></html>`);
@@ -286,6 +290,28 @@ app.post('/galeria/borrar', (req, res) => {
     if (FILE_RE.test(f)) for (const n of [f, 't_' + f]) fs.rmSync(path.join(DOWNLOADS, n), { force: true });
   }
   res.json({ total: listarCartas().length });
+});
+
+/* ---------------- descarga en ZIP (admin) ---------------- */
+function enviarZip(res, files) {
+  if (!files.length) return res.status(404).send('No hay fotos para descargar');
+  res.attachment(`fotos-loteria-${sello()}.zip`);
+  const zip = archiver('zip', { store: true }); // los JPG ya vienen comprimidos
+  zip.on('error', e => { console.error('[foto-ia] zip:', e.message); res.destroy(e); });
+  zip.pipe(res);
+  for (const f of files) zip.file(path.join(DOWNLOADS, f), { name: f });
+  zip.finalize();
+}
+
+app.get('/galeria/zip', (req, res) => {
+  if (!isAdmin(req)) return res.redirect(303, '../galeria');
+  enviarZip(res, listarCartas().map(x => x.f));
+});
+
+app.post('/galeria/zip', (req, res) => {
+  if (!isAdmin(req)) return res.redirect(303, '../galeria');
+  const pedidas = new Set(String(req.body?.files || '').split(','));
+  enviarZip(res, listarCartas().map(x => x.f).filter(f => pedidas.has(f)));
 });
 
 /* ---------------- impresión ---------------- */
